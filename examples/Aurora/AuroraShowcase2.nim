@@ -18,42 +18,13 @@ import libGTK4
 
 
 # ============================================================================
-# ПРИВЯЗКИ, КОТОРЫХ НЕТ В ОБЁРТКЕ (объявлены под другими именами — без конфликтов)
+# ЛОКАЛЬНЫЙ ТИП
 # ============================================================================
+# graphene_point_t в обёртке — непрозрачный указатель, а gsk_transform_translate
+# принимает указатель на структуру из двух float, поэтому описываем её здесь.
 type
   GraphenePoint = object
     x, y: cfloat
-
-proc cairoArc(cr: cairo_t, xc, yc, r, a1, a2: cdouble)
-  {.importc: "cairo_arc", cdecl.}
-proc cairoFill(cr: cairo_t) {.importc: "cairo_fill", cdecl.}
-proc cairoRgba(cr: cairo_t, r, g, b, a: cdouble)
-  {.importc: "cairo_set_source_rgba", cdecl.}
-proc cairoSetSource(cr: cairo_t, pat: pointer)
-  {.importc: "cairo_set_source", cdecl.}
-proc cairoRadial(x0, y0, r0, x1, y1, r1: cdouble): pointer
-  {.importc: "cairo_pattern_create_radial", cdecl.}
-proc cairoStop(pat: pointer, offset, r, g, b, a: cdouble)
-  {.importc: "cairo_pattern_add_color_stop_rgba", cdecl.}
-proc cairoPatternFree(pat: pointer)
-  {.importc: "cairo_pattern_destroy", cdecl.}
-
-proc addTick(w: GtkWidget, cb: pointer, data: gpointer, notify: pointer): guint
-  {.importc: "gtk_widget_add_tick_callback", cdecl.}
-proc frameTime(clock: pointer): int64
-  {.importc: "gdk_frame_clock_get_frame_time", cdecl.}
-proc setOpacity(w: GtkWidget, o: cdouble)
-  {.importc: "gtk_widget_set_opacity", cdecl.}
-
-proc fixedSetTransform(f: GtkFixed, w: GtkWidget, t: pointer)
-  {.importc: "gtk_fixed_set_child_transform", cdecl.}
-proc gskTranslate(next: pointer, p: ptr GraphenePoint): pointer
-  {.importc: "gsk_transform_translate", cdecl.}
-proc gskScale(next: pointer, fx, fy: cfloat): pointer
-  {.importc: "gsk_transform_scale", cdecl.}
-proc gskUnref(t: pointer) {.importc: "gsk_transform_unref", cdecl.}
-proc setOverflow(w: GtkWidget, o: cint)
-  {.importc: "gtk_widget_set_overflow", cdecl.}   # 1 = GTK_OVERFLOW_HIDDEN
 
 
 # ============================================================================
@@ -76,30 +47,30 @@ proc css(w: GtkWidget, classes: string) =
   var cur = ""
   for ch in classes & " ":
     if ch == ' ':
-      if cur.len > 0: gtk_widget_add_css_class(w, cur.cstring)
+      if len(cur) > 0: gtk_widget_add_css_class(w, cstring(cur))
       cur = ""
-    else: cur.add ch
+    else: add(cur, ch)
 
 proc vbox(spacing = 0, classes = ""): GtkBox =
-  result = gtk_box_new(GTK_ORIENTATION_VERTICAL, spacing.gint)
-  if classes.len > 0: css(result, classes)
+  result = gtk_box_new(GTK_ORIENTATION_VERTICAL, gint(spacing))
+  if len(classes) > 0: css(result, classes)
   if "holder" in classes or "clip" in classes:
-    setOverflow(result, 1)   # обрезаем содержимое по скруглённым углам
+    gtk_widget_set_overflow(result, 1)   # обрезаем содержимое по скруглённым углам
 
 proc hbox(spacing = 0, classes = ""): GtkBox =
-  result = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, spacing.gint)
-  if classes.len > 0: css(result, classes)
+  result = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, gint(spacing))
+  if len(classes) > 0: css(result, classes)
 
 proc label(text: string, classes = "", center = false): GtkLabel =
-  result = gtk_label_new(text.cstring)
+  result = gtk_label_new(cstring(text))
   gtk_label_set_xalign(result, if center: 0.5 else: 0.0)
-  if classes.len > 0: css(result, classes)
+  if len(classes) > 0: css(result, classes)
 
 proc margins(w: GtkWidget, m: int) =
-  gtk_widget_set_margin_top(w, m.gint)
-  gtk_widget_set_margin_bottom(w, m.gint)
-  gtk_widget_set_margin_start(w, m.gint)
-  gtk_widget_set_margin_end(w, m.gint)
+  gtk_widget_set_margin_top(w, gint(m))
+  gtk_widget_set_margin_bottom(w, gint(m))
+  gtk_widget_set_margin_start(w, gint(m))
+  gtk_widget_set_margin_end(w, gint(m))
 
 proc expand(w: GtkWidget) =
   gtk_widget_set_hexpand(w, 1)
@@ -321,16 +292,16 @@ proc drawAurora(area: GtkDrawingArea, cr: cairo_t,
       x = fw * (0.5 + 0.42 * sin(t * b.fx + b.px))
       y = fh * (0.5 + 0.40 * cos(t * b.fy + b.py))
       r = max(fw, fh) * (0.36 + 0.06 * sin(t * 0.5 + b.px))
-      pat = cairoRadial(x, y, 0, x, y, r)
-    cairoStop(pat, 0.0, b.r, b.g, b.b, 0.70)
-    cairoStop(pat, 1.0, b.r, b.g, b.b, 0.0)
-    cairoSetSource(cr, pat)
-    cairoArc(cr, x, y, r, 0, 2 * PI)
-    cairoFill(cr)
-    cairoPatternFree(pat)
+      pat = cairo_pattern_create_radial(x, y, 0, x, y, r)
+    cairo_pattern_add_color_stop_rgba(pat, 0.0, b.r, b.g, b.b, 0.70)
+    cairo_pattern_add_color_stop_rgba(pat, 1.0, b.r, b.g, b.b, 0.0)
+    cairo_set_source(cr, pat)
+    cairo_arc(cr, x, y, r, 0, 2 * PI)
+    cairo_fill(cr)
+    cairo_pattern_destroy(pat)
 
 proc onAuroraTick(w: GtkWidget, clock: pointer, data: gpointer): gboolean {.cdecl.} =
-  animTime = frameTime(clock)
+  animTime = gdk_frame_clock_get_frame_time(clock)
   discard gtk_widget_queue_draw(w)
   return 1
 
@@ -344,7 +315,7 @@ proc hideToast(data: gpointer): gboolean {.cdecl.} =
   return 0
 
 proc showToast(msg: string) =
-  gtk_label_set_text(toastLabel, msg.cstring)
+  gtk_label_set_text(toastLabel, cstring(msg))
   if toastTimer != 0:
     discard g_source_remove(toastTimer)
   gtk_revealer_set_reveal_child(toastRev, 1)
@@ -377,18 +348,18 @@ proc galleryStep(data: gpointer): gboolean {.cdecl.} =
   let code = cast[int](data)
   let i = code and 0xFF
   let on = (code shr 8) == 1
-  gtk_toggle_button_set_active(galleryToggles[i], on.int32)
+  gtk_toggle_button_set_active(galleryToggles[i], int32(on))
   return 0
 
 proc runGalleryCascade(on: bool) =
-  for i in 0..<galleryToggles.len:
-    let order = if on: i else: galleryToggles.len - 1 - i
+  for i in 0..<len(galleryToggles):
+    let order = if on: i else: len(galleryToggles) - 1 - i
     discard g_timeout_add(guint(order * 85),
-                          galleryStep, cast[pointer](i or (on.int shl 8)))
+                          galleryStep, cast[pointer](i or (int(on) shl 8)))
 
 proc onGalleryAll(btn: GtkToggleButton, data: gpointer) {.cdecl.} =
   let on = gtk_toggle_button_get_active(btn) != 0
-  gtk_button_set_label(btn, (if on: "Скрыть все" else: "Показать все").cstring)
+  gtk_button_set_label(btn, cstring(if on: "Скрыть все" else: "Показать все"))
   runGalleryCascade(on)
 
 proc onDuration(range: GtkRange, data: gpointer) {.cdecl.} =
@@ -427,10 +398,10 @@ proc buildGalleryPage(): GtkWidget =
   let grid = gtk_grid_new()
   gtk_grid_set_row_spacing(grid, 14)
   gtk_grid_set_column_spacing(grid, 14)
-  for i in 0..<revTypes.len:
+  for i in 0..<len(revTypes):
     let (name, tr, icon) = revTypes[i]
     let cell = vbox(8)
-    let tb = gtk_toggle_button_new_with_label(name.cstring)
+    let tb = gtk_toggle_button_new_with_label(cstring(name))
     css(tb, "pill")
     gtk_widget_set_halign(tb, GTK_ALIGN_CENTER)
     on(tb, "toggled", onTileToggled, cast[pointer](i))
@@ -458,8 +429,8 @@ proc buildGalleryPage(): GtkWidget =
     gtk_box_append(cell, tb)
     gtk_box_append(cell, holder)
     gtk_grid_attach(grid, cell, gint(i mod 3), gint(i div 3), 1, 1)
-    galleryRevs.add rev
-    galleryToggles.add tb
+    add(galleryRevs, rev)
+    add(galleryToggles, tb)
   gtk_box_append(page, grid)
   result = page
 
@@ -484,8 +455,8 @@ proc cascadeStep(data: gpointer): gboolean {.cdecl.} =
 
 proc onCascadeToggled(btn: GtkToggleButton, data: gpointer) {.cdecl.} =
   let on = gtk_toggle_button_get_active(btn) != 0
-  gtk_button_set_label(btn, (if on: "Скрыть каскад" else: "Показать каскад").cstring)
-  let n = cascadeCards.len
+  gtk_button_set_label(btn, cstring(if on: "Скрыть каскад" else: "Показать каскад"))
+  let n = len(cascadeCards)
   for i in 0..<n:
     let order = if on: i else: n - 1 - i
     discard g_timeout_add(guint(order * 90),
@@ -504,7 +475,7 @@ proc buildCascadePage(): GtkWidget =
 
   let list = vbox(10)
   gtk_widget_set_margin_top(list, 6)
-  for i in 0..<cascadeData.len:
+  for i in 0..<len(cascadeData):
     let (num, title, sub) = cascadeData[i]
     let card = hbox(14, "cascade-card off")
     let badge = label(num, "badge", true)
@@ -515,7 +486,7 @@ proc buildCascadePage(): GtkWidget =
     gtk_box_append(card, badge)
     gtk_box_append(card, txt)
     gtk_box_append(list, card)
-    cascadeCards.add card
+    add(cascadeCards, card)
   gtk_box_append(page, list)
   result = page
 
@@ -543,15 +514,15 @@ const stackTypes = [
 const stackTitles = ["Аврора", "Рассвет", "Закат", "Лагуна", "Неон"]
 
 proc advanceDemo() =
-  demoIdx = (demoIdx + 1) mod stackTitles.len
-  gtk_stack_set_visible_child_name(demoStack, ("p" & $demoIdx).cstring)
+  demoIdx = (demoIdx + 1) mod len(stackTitles)
+  gtk_stack_set_visible_child_name(demoStack, cstring("p" & $demoIdx))
 
 proc onStackChip(btn: GtkButton, data: gpointer) {.cdecl.} =
   let i = cast[int](data)
   demoLastType = stackTypes[i][1]
   gtk_stack_set_transition_type(demoStack, demoLastType)
   gtk_label_set_markup(demoLabel,
-    ("Переход: <b>" & stackTypes[i][0] & "</b>").cstring)
+    cstring("Переход: <b>" & stackTypes[i][0] & "</b>"))
   advanceDemo()
 
 proc onStackNext(btn: GtkButton, data: gpointer) {.cdecl.} =
@@ -569,7 +540,7 @@ proc buildStackPage(): GtkWidget =
   gtk_stack_set_transition_type(demoStack, demoLastType)
   gtk_stack_set_transition_duration(demoStack, 750)
   expand(demoStack)
-  for i in 0..<stackTitles.len:
+  for i in 0..<len(stackTitles):
     let card = vbox(0, "stack-card sc-" & $i)
     gtk_widget_set_valign(card, GTK_ALIGN_FILL)
     let inner = vbox(0)
@@ -578,7 +549,7 @@ proc buildStackPage(): GtkWidget =
     gtk_box_append(inner, label($(i + 1), "big-num", true))
     gtk_box_append(inner, label(stackTitles[i], "sc-title", true))
     gtk_box_append(card, inner)
-    discard gtk_stack_add_named(demoStack, card, ("p" & $i).cstring)
+    discard gtk_stack_add_named(demoStack, card, cstring("p" & $i))
   gtk_box_append(clip, demoStack)
   gtk_box_append(page, clip)
 
@@ -598,8 +569,8 @@ proc buildStackPage(): GtkWidget =
   gtk_flow_box_set_max_children_per_line(chips, 8)
   gtk_flow_box_set_row_spacing(chips, 8)
   gtk_flow_box_set_column_spacing(chips, 8)
-  for i in 0..<stackTypes.len:
-    let chip = gtk_button_new_with_label(stackTypes[i][0].cstring)
+  for i in 0..<len(stackTypes):
+    let chip = gtk_button_new_with_label(cstring(stackTypes[i][0]))
     css(chip, "pill")
     on(chip, "clicked", onStackChip, cast[pointer](i))
     gtk_flow_box_append(chips, chip)
@@ -620,24 +591,24 @@ const
 proc applyFab() =
   ## Раскладывает спутники по окружности: у каждого своя задержка и «пружина».
   let c = areaSize / 2
-  for i in 0..<satellites.len:
+  for i in 0..<len(satellites):
     let
       local = clamp01((fabP - float(i) * 0.07) / 0.5)
       e     = easeOutBack(local)
-      ang   = -PI / 2 + float(i) * 2 * PI / float(satellites.len)
-      sc    = max(e, 0.001).cfloat
+      ang   = -PI / 2 + float(i) * 2 * PI / float(len(satellites))
+      sc    = cfloat(max(e, 0.001))
     var
       pos = GraphenePoint(x: cfloat(c + cos(ang) * satRadius * e),
                           y: cfloat(c + sin(ang) * satRadius * e))
       back = GraphenePoint(x: cfloat(-satHalf), y: cfloat(-satHalf))
     # В GtkFixed трансформация ребёнка заменяет позицию, поэтому
     # перенос в точку + масштаб относительно центра собираем вместе.
-    var t = gskTranslate(nil, addr pos)
-    t = gskScale(t, sc, sc)
-    t = gskTranslate(t, addr back)
-    fixedSetTransform(fixedArea, satellites[i], t)
-    gskUnref(t)
-    setOpacity(satellites[i], clamp01(local * 1.8))
+    var t = gsk_transform_translate(nil, addr pos)
+    t = gsk_transform_scale(t, sc, sc)
+    t = gsk_transform_translate(t, addr back)
+    gtk_fixed_set_child_transform(fixedArea, satellites[i], t)
+    gsk_transform_unref(t)
+    gtk_widget_set_opacity(satellites[i], clamp01(local * 1.8))
 
 proc drawRing(area: GtkDrawingArea, cr: cairo_t,
               w, h: gint, data: gpointer) {.cdecl.} =
@@ -647,21 +618,21 @@ proc drawRing(area: GtkDrawingArea, cr: cairo_t,
     p  = clamp01(fabP)
     r  = 195.0 * p
   if r > 2:
-    let pat = cairoRadial(cx, cy, 0, cx, cy, r)
-    cairoStop(pat, 0.00, 0.49, 0.36, 1.0, 0.00)
-    cairoStop(pat, 0.70, 0.49, 0.36, 1.0, 0.26 * p)
-    cairoStop(pat, 1.00, 0.10, 0.76, 1.0, 0.00)
-    cairoSetSource(cr, pat)
-    cairoArc(cr, cx, cy, r, 0, 2 * PI)
-    cairoFill(cr)
-    cairoPatternFree(pat)
-    cairoRgba(cr, 0.30, 0.25, 0.80, 0.30 * p)
+    let pat = cairo_pattern_create_radial(cx, cy, 0, cx, cy, r)
+    cairo_pattern_add_color_stop_rgba(pat, 0.00, 0.49, 0.36, 1.0, 0.00)
+    cairo_pattern_add_color_stop_rgba(pat, 0.70, 0.49, 0.36, 1.0, 0.26 * p)
+    cairo_pattern_add_color_stop_rgba(pat, 1.00, 0.10, 0.76, 1.0, 0.00)
+    cairo_set_source(cr, pat)
+    cairo_arc(cr, cx, cy, r, 0, 2 * PI)
+    cairo_fill(cr)
+    cairo_pattern_destroy(pat)
+    cairo_set_source_rgba(cr, 0.30, 0.25, 0.80, 0.30 * p)
     cairo_set_line_width(cr, 1.5)
-    cairoArc(cr, cx, cy, satRadius * p, 0, 2 * PI)
+    cairo_arc(cr, cx, cy, satRadius * p, 0, 2 * PI)
     cairo_stroke(cr)
 
 proc onFabTick(w: GtkWidget, clock: pointer, data: gpointer): gboolean {.cdecl.} =
-  let now = frameTime(clock)
+  let now = gdk_frame_clock_get_frame_time(clock)
   let dt = if fabLast == 0: 0.016 else: float(now - fabLast) / 1_000_000.0
   fabLast = now
   fabP = clamp01(fabP + fabDir * dt / 0.95)
@@ -675,10 +646,10 @@ proc onFabTick(w: GtkWidget, clock: pointer, data: gpointer): gboolean {.cdecl.}
 
 proc setFab(open: bool) =
   fabDir = if open: 1.0 else: -1.0
-  gtk_button_set_label(fabButton, (if open: "✕" else: "＋").cstring)
+  gtk_button_set_label(fabButton, cstring(if open: "✕" else: "＋"))
   if fabTick == 0:
     fabLast = 0
-    fabTick = addTick(fixedArea, onFabTick, nil, nil)
+    fabTick = gtk_widget_add_tick_callback(fixedArea, onFabTick, nil, nil)
 
 proc onFab(btn: GtkButton, data: gpointer) {.cdecl.} =
   setFab(fabDir <= 0)
@@ -697,19 +668,19 @@ proc buildFabPage(): GtkWidget =
   gtk_widget_set_valign(ov, GTK_ALIGN_CENTER)
   gtk_widget_set_vexpand(ov, 1)
   ringArea = gtk_drawing_area_new()
-  gtk_widget_set_size_request(ringArea, areaSize.gint, areaSize.gint)
+  gtk_widget_set_size_request(ringArea, gint(areaSize), gint(areaSize))
   gtk_drawing_area_set_draw_func(ringArea, drawRing, nil, nil)
   gtk_overlay_set_child(ov, ringArea)
 
   fixedArea = gtk_fixed_new()
-  for i in 0..<satSymbols.len:
-    let sat = gtk_button_new_with_label(satSymbols[i].cstring)
+  for i in 0..<len(satSymbols):
+    let sat = gtk_button_new_with_label(cstring(satSymbols[i]))
     css(sat, "sat")
     gtk_widget_set_size_request(sat, 56, 56)
-    gtk_widget_set_tooltip_text(sat, satNames[i].cstring)
+    gtk_widget_set_tooltip_text(sat, cstring(satNames[i]))
     on(sat, "clicked", onSatellite, cast[pointer](i))
     gtk_fixed_put(fixedArea, sat, 0, 0)
-    satellites.add sat
+    add(satellites, sat)
   fabButton = gtk_button_new_with_label("＋")
   css(fabButton, "fab")
   gtk_widget_set_size_request(fabButton, 64, 64)
@@ -751,7 +722,7 @@ proc goPage(i: int) =
     gtk_widget_remove_css_class(navButtons[currentPage], "active")
   currentPage = i
   gtk_widget_add_css_class(navButtons[i], "active")
-  gtk_stack_set_visible_child_name(mainStack, ("page" & $i).cstring)
+  gtk_stack_set_visible_child_name(mainStack, cstring("page" & $i))
   discard g_timeout_add(520, enterPage, cast[pointer](i))
 
 proc onNav(btn: GtkButton, data: gpointer) {.cdecl.} =
@@ -779,13 +750,13 @@ proc buildSidebar(): GtkWidget =
   let sub = label("эффекты показа и скрытия", "hint")
   gtk_widget_set_margin_bottom(sub, 14)
   gtk_box_append(inner, sub)
-  for i in 0..<pageNames.len:
+  for i in 0..<len(pageNames):
     let btn = gtk_button_new()
     css(btn, "nav-btn")
     gtk_button_set_child(btn, label(pageIcons[i] & "   " & pageNames[i]))
     on(btn, "clicked", onNav, cast[pointer](i))
     gtk_box_append(inner, btn)
-    navButtons.add btn
+    add(navButtons, btn)
   let spacer = vbox(0)
   gtk_widget_set_vexpand(spacer, 1)
   gtk_box_append(inner, spacer)
@@ -820,9 +791,9 @@ proc activate(app: GtkApplication, userData: gpointer) {.cdecl.} =
   expand(mainStack)
   let pages = [buildGalleryPage(), buildCascadePage(),
                buildStackPage(), buildFabPage()]
-  for i in 0..<pages.len:
+  for i in 0..<len(pages):
     discard gtk_stack_add_named(mainStack, createScrolledWindow(pages[i]),
-                                ("page" & $i).cstring)
+                                cstring("page" & $i))
 
   let content = vbox(0, "glass clip")
   gtk_widget_set_margin_top(content, 14)
@@ -859,7 +830,7 @@ proc activate(app: GtkApplication, userData: gpointer) {.cdecl.} =
   aurora = gtk_drawing_area_new()
   expand(aurora)
   gtk_drawing_area_set_draw_func(aurora, drawAurora, nil, nil)
-  discard addTick(aurora, onAuroraTick, nil, nil)
+  discard gtk_widget_add_tick_callback(aurora, onAuroraTick, nil, nil)
 
   let overlay = gtk_overlay_new()
   gtk_overlay_set_child(overlay, aurora)
