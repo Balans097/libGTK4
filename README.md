@@ -17,6 +17,19 @@
   <img src="./images/Screen-03.png" alt="libGTK4 application running on Fedora Linux" width="700">
 </p>
 
+<p align="center">
+  <img src="./images/Screen-04.png" alt="Aurora on Fedora Linux" width="700">
+</p>
+
+<p align="center">
+  <img src="./images/Screen-05.png" alt="Aurora on Fedora Linux" width="700">
+</p>
+
+<p align="center">
+  <img src="./images/Screen-06.png" alt="Aurora on Fedora Linux" width="700">
+</p>
+
+
 ## How it looks on Windows
 
 <p align="center">

@@ -1,0 +1,245 @@
+/* ==========================================================================
+   theme.css — светлая тема «Aurora Light»
+
+   Правила темы:
+     • текст везде чисто чёрный (#000000) — никаких серых полутонов;
+     • фон — почти белый, с нежным лавандовым оттенком;
+     • вместо серых границ и теней — полупрозрачный фиолетово-голубой акцент
+       из палитры Aurora (#7c5cff → #19b8f5);
+     • выделение и наведение — бледные пастельные заливки, текст на них
+       остаётся чёрным.
+   ========================================================================== */
+
+/* ---------- основа ---------- */
+window {
+  background: #fcfbff;
+}
+label,
+text,
+entry,
+button,
+modelbutton,
+menubar item {
+  color: #000000;
+}
+
+/* ---------- заголовок окна (прозрачный, как в Aurora) ---------- */
+headerbar {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+headerbar .title {
+  color: #000000;
+  font-weight: 700;
+}
+headerbar button {
+  color: #000000;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(124, 92, 255, 0.22);
+  box-shadow: none;
+}
+headerbar button:hover {
+  background: #ffffff;
+  border-color: rgba(124, 92, 255, 0.55);
+}
+
+/* ---------- «стекло»: основной приём оформления Aurora ---------- */
+.glass {
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 12px 40px rgba(124, 92, 255, 0.12);
+}
+.clip {
+  border-radius: 24px;
+}
+
+/* тонкая градиентная полоса над редактором */
+.accent-line {
+  min-height: 4px;
+  background-image: linear-gradient(90deg, #7c5cff, #19b8f5, #2bd9a5);
+}
+
+/* ---------- полосы на всю ширину окна: меню, инструменты, статусбар ----------
+   Прижаты к краям окна, без скруглений и отступов; фон — то же «стекло»,
+   только плотнее, чтобы текст на нём читался. */
+.menu-strip,
+.tool-strip,
+.status-strip {
+  background: rgba(255, 255, 255, 0.86);
+  border-radius: 0;
+}
+.menu-strip {
+  border-bottom: 1px solid rgba(124, 92, 255, 0.20);
+  padding: 0 4px;
+}
+.tool-strip {
+  border-bottom: 1px solid rgba(124, 92, 255, 0.20);
+  padding: 3px 6px;
+}
+.status-strip {
+  border-top: 1px solid rgba(124, 92, 255, 0.20);
+  padding: 2px 10px;
+}
+
+/* ---------- меню ---------- */
+menubar {
+  background: transparent;
+}
+menubar item {
+  border-radius: 8px;
+  padding: 2px 10px;
+  margin: 2px 0;
+  min-height: 0;
+  transition: all 220ms ease;
+}
+menubar item:hover,
+menubar item:checked {
+  background: #ece6ff;
+}
+
+popover > contents {
+  background: #ffffff;
+  border: 1px solid rgba(124, 92, 255, 0.28);
+  border-radius: 18px;
+  box-shadow: 0 14px 38px rgba(124, 92, 255, 0.20);
+  padding: 4px;
+}
+popover modelbutton {
+  border-radius: 12px;
+  padding: 6px 14px;
+  transition: background 180ms ease;
+}
+popover modelbutton:hover {
+  background: #ece6ff;
+}
+popover separator {
+  background: rgba(124, 92, 255, 0.18);
+}
+
+/* ---------- редактор ---------- */
+.editor,
+.editor text {
+  background: transparent;
+  color: #000000;
+  font-family: monospace;
+  font-size: 13pt;
+  caret-color: #7c5cff;
+}
+.editor text selection,
+.editor selection {
+  background: #d9ceff;
+  color: #000000;
+}
+
+/* ---------- полосы прокрутки ---------- */
+scrollbar {
+  background: transparent;
+}
+scrollbar slider {
+  background-image: linear-gradient(180deg, #b9a7ff, #8fd8fb);
+  border-radius: 99px;
+  min-width: 8px;
+  min-height: 8px;
+}
+
+/* ---------- статусбар ---------- */
+.status-strip label {
+  font-size: 13px;
+}
+.status-main {
+  font-weight: 700;
+}
+.status-hint {
+  font-size: 12px;
+}
+
+/* ---------- кнопки панели инструментов ---------- */
+.tool-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-shadow: none;
+  padding: 2px 10px;
+  min-height: 0;
+  transition: all 200ms ease;
+}
+.tool-btn:hover {
+  background: #ece6ff;
+  border-color: rgba(124, 92, 255, 0.30);
+}
+.tool-btn:checked {
+  background-image: linear-gradient(135deg, #d9ceff, #c4ebfd);
+  border-color: rgba(124, 92, 255, 0.45);
+}
+
+/* ---------- боковая панель ---------- */
+.brand {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.side-sub,
+.side-hint {
+  font-size: 12px;
+}
+.nav-btn {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 14px;
+  padding: 9px 14px;
+  transition: all 260ms cubic-bezier(.2, .8, .2, 1);
+}
+.nav-btn label {
+  font-weight: 600;
+}
+.nav-btn:hover {
+  background: #ece6ff;
+}
+
+/* ---------- кнопки диалогов ---------- */
+dialog button,
+messagedialog button,
+window.dialog button {
+  background: #ffffff;
+  border: 1px solid rgba(124, 92, 255, 0.35);
+  border-radius: 999px;
+  box-shadow: none;
+  padding: 5px 18px;
+}
+dialog button:hover,
+messagedialog button:hover,
+window.dialog button:hover {
+  background: #ece6ff;
+}
+
+/* ---------- тост (всплывающее уведомление) ---------- */
+.toast {
+  background: #ffffff;
+  border: 1px solid rgba(124, 92, 255, 0.55);
+  border-radius: 999px;
+  padding: 10px 24px;
+  box-shadow: 0 12px 34px rgba(124, 92, 255, 0.28);
+}
+.toast label {
+  font-weight: 700;
+}
+
+/* ---------- разделитель на панели инструментов и подсказки ---------- */
+.tool-strip separator {
+  background: rgba(124, 92, 255, 0.28);
+  min-width: 1px;
+  margin: 4px 6px;
+}
+tooltip,
+tooltip.background {
+  background: #ffffff;
+  border: 1px solid rgba(124, 92, 255, 0.40);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(124, 92, 255, 0.20);
+}
+tooltip label {
+  color: #000000;
+}
