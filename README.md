@@ -61,7 +61,7 @@ On top of the widget wrapper, the [examples](#examples) demonstrate real applica
 
 ## Compatibility & versions
 
-- Tested with Nim 1.6.14 and 2.2.15; GTK 4.14 (runtime) and API headers of GTK 4.25.x (`main`).
+- Tested with Nim 2.4.2; GTK 4.24.2 (runtime) and API headers of GTK 4.25.x (`main`).
 - The GTK version found by `pkg-config` at compile time is available as `GTK_MAJOR_VERSION` / `GTK_MINOR_VERSION` / `GTK_MICRO_VERSION`; use `when GTK_CHECK_VERSION(4, 12, 0):` to gate newer API.
 - Functions deprecated upstream are wrapped in `when not defined(GTK_DISABLE_DEPRECATED)`; compile with `-d:GTK_DISABLE_DEPRECATED` to hide them.
 - Functions introduced after GTK 4.14 are marked with `# 4.NN` comments; they link only against a GTK that provides them.
